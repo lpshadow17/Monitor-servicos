@@ -232,6 +232,7 @@ body{
     <div id="pushStatus" style="font-size:13px; line-height:1.5; color:#94a3b8;">Verificando suporte a notificações…</div>
     <div style="margin-top:12px;">
         <button id="btnPush" style="background:#38bdf8; color:#0f172a; border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:bold;">Ativar notificações push</button>
+        <button id="btnVerPush" style="display:none; background:#1e293b; color:white; border:1px solid #334155; border-radius:8px; padding:10px 14px; font-size:13px;">Mostrar inscrição</button>
     </div>
     <div id="pushInscricao" style="display:none; margin-top:12px;">
         <div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">Sua inscrição (copie e salve como segredo <b>PUSH_SUBSCRIPTION</b> no repositório):</div>
@@ -587,6 +588,7 @@ body{
 
     var statusEl = document.getElementById('pushStatus');
     var btn = document.getElementById('btnPush');
+    var btnVer = document.getElementById('btnVerPush');
     var inscricaoEl = document.getElementById('pushInscricao');
     var jsonEl = document.getElementById('pushJson');
     var btnCopiar = document.getElementById('btnCopiarPush');
@@ -604,10 +606,23 @@ body{
         return out;
     }
 
+    // Guarda a inscrição e mostra o botão para revelá-la, mas não deixa
+    // o texto visível na tela por padrão: só quem abre a página neste
+    // aparelho vê a inscrição, e mesmo assim só ao tocar no botão.
     function mostrarInscricao(sub) {
-        if (!sub) { inscricaoEl.style.display = 'none'; return; }
+        if (!sub) { inscricaoEl.style.display = 'none'; if (btnVer) btnVer.style.display = 'none'; return; }
         jsonEl.value = JSON.stringify(sub);
-        inscricaoEl.style.display = 'block';
+        if (btnVer) btnVer.style.display = 'inline-block';
+    }
+
+    function alternarInscricao() {
+        var visivel = inscricaoEl.style.display === 'block';
+        inscricaoEl.style.display = visivel ? 'none' : 'block';
+        if (btnVer) btnVer.textContent = visivel ? 'Mostrar inscrição' : 'Ocultar inscrição';
+    }
+
+    if (btnVer) {
+        btnVer.addEventListener('click', alternarInscricao);
     }
 
     if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
@@ -657,6 +672,9 @@ body{
                 setStatus('Notificações ativadas neste aparelho. Copie a inscrição abaixo e salve como segredo PUSH_SUBSCRIPTION no repositório para começar a receber os avisos.');
                 btn.style.display = 'none';
                 mostrarInscricao(sub);
+                // Na primeira ativação mostra a inscrição uma vez, para copiar.
+                inscricaoEl.style.display = 'block';
+                if (btnVer) btnVer.textContent = 'Ocultar inscrição';
             }).catch(function () {
                 setStatus('Não foi possível ativar. Verifique a permissão de notificações e tente de novo.');
                 btn.disabled = false;

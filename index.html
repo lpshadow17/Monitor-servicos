@@ -278,6 +278,7 @@ body{
     };
 
     var state = { services: [], updatedAt: null, checkedAt: null };
+    var ultimaVerificacao = null;
     var liveOk = {};
     var liveFalhou = [];
     var eventos = [];
@@ -434,7 +435,9 @@ body{
         }).join(' ');
 
         document.getElementById('ultimaAtualizacao').textContent =
-            'Última atualização dos status: ' + fmtDataHora(state.updatedAt);
+            ultimaVerificacao
+                ? 'Última verificação: ' + ultimaVerificacao.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })
+                : 'Última atualização dos status: ' + fmtDataHora(state.updatedAt);
 
         document.getElementById('resumoGreen').textContent = counts.green + ' de ' + total;
         document.getElementById('resumoYellow').textContent = counts.yellow + ' de ' + total;
@@ -518,6 +521,10 @@ body{
             state.services = data.services || [];
             state.updatedAt = data.updatedAt;
             state.checkedAt = data.checkedAt;
+            // A página acabou de reler o status.json (sem cache) e vai
+            // rodar a verificação ao vivo: a hora que vale no topo é
+            // a desta verificação, não a da última mudança de status.
+            ultimaVerificacao = new Date();
         });
     }
 

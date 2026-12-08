@@ -1,1 +1,69 @@
-{"checkedAt":"2026-12-08T21:50:00-03:00","services":[{"grupo":"Operadoras","id":"vivo","nome":"Vivo","status":"green","url":"https://downdetector.com.br/fora-do-ar/vivo/"},{"grupo":"Operadoras","id":"claro","nome":"Claro","status":"green","url":"https://downdetector.com.br/fora-do-ar/claro/"},{"grupo":"Operadoras","id":"mundivox","nome":"Mundivox","status":"green","url":"https://www.mundivox.com/"},{"grupo":"Operadoras","id":"megatelecom","nome":"Megatelecom","status":"green","url":"https://megatelecom.com.br/"},{"grupo":"Cloud","id":"oracle","nome":"Oracle Cloud","status":"green","url":"https://ocistatus.oraclecloud.com/"},{"grupo":"Cloud","id":"aws","nome":"AWS","status":"yellow","url":"https://health.aws.amazon.com/health/status"},{"grupo":"Cloud","id":"gcp","nome":"Google Cloud","status":"green","url":"https://status.cloud.google.com/"},{"grupo":"Contact Center","id":"nice","nome":"NICE CXone","status":"green","url":"https://status.us.expert.nicecxone.com/"},{"grupo":"Virtualização","id":"citrix","nome":"Citrix Cloud","status":"green","url":"https://status.cloud.com/"}],"updatedAt":"2026-12-08T21:50:00-03:00"}
+{
+  "checkedAt": "2026-12-08T19:00:03.486-03:00",
+  "services": [
+    {
+      "grupo": "Operadoras",
+      "id": "vivo",
+      "nome": "Vivo",
+      "status": "green",
+      "url": "https://downdetector.com.br/fora-do-ar/vivo/"
+    },
+    {
+      "grupo": "Operadoras",
+      "id": "claro",
+      "nome": "Claro",
+      "status": "green",
+      "url": "https://downdetector.com.br/fora-do-ar/claro/"
+    },
+    {
+      "grupo": "Operadoras",
+      "id": "mundivox",
+      "nome": "Mundivox",
+      "status": "green",
+      "url": "https://www.mundivox.com/"
+    },
+    {
+      "grupo": "Operadoras",
+      "id": "megatelecom",
+      "nome": "Megatelecom",
+      "status": "green",
+      "url": "https://megatelecom.com.br/"
+    },
+    {
+      "grupo": "Cloud",
+      "id": "oracle",
+      "nome": "Oracle Cloud",
+      "status": "green",
+      "url": "https://ocistatus.oraclecloud.com/"
+    },
+    {
+      "grupo": "Cloud",
+      "id": "aws",
+      "nome": "AWS",
+      "status": "green",
+      "url": "https://health.aws.amazon.com/health/status"
+    },
+    {
+      "grupo": "Cloud",
+      "id": "gcp",
+      "nome": "Google Cloud",
+      "status": "green",
+      "url": "https://status.cloud.google.com/"
+    },
+    {
+      "grupo": "Contact Center",
+      "id": "nice",
+      "nome": "NICE CXone",
+      "status": "green",
+      "url": "https://status.us.expert.nicecxone.com/"
+    },
+    {
+      "grupo": "Virtualização",
+      "id": "citrix",
+      "nome": "Citrix Cloud",
+      "status": "green",
+      "url": "https://status.cloud.com/"
+    }
+  ],
+  "updatedAt": "2026-12-08T19:00:03.467-03:00"
+}

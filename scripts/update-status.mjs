@@ -29,6 +29,7 @@ import { dirname, join } from 'node:path';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
 const STATUS_PATH = join(DIR, '..', 'status.json');
+const LICOES_PATH = join(DIR, '..', 'licoes.json');
 
 const FONTES = {
   gcp: 'https://status.cloud.google.com/incidents.json',
@@ -130,6 +131,76 @@ function rotulo(status) {
   return status === 'green' ? 'Operacional' : status === 'yellow' ? 'Atenção' : 'Indisponível';
 }
 
+// Verifica lições com horário de aviso chegado e ainda não notificadas;
+// envia um push para a inscrição do Gustavo e marca como notificada, para
+// não repetir. A rotina roda a cada 15 min, então o aviso chega com até
+// 15 min de atraso em relação ao horário da lição. Precisa do segredo
+// PUSH_SUBSCRIPTION_GUSTAVO; sem ele, apenas registra e segue.
+async function verificarLicoes() {
+  let dados;
+  try {
+    dados = JSON.parse(readFileSync(LICOES_PATH, 'utf8'));
+  } catch {
+    console.log('licoes.json não encontrado; pulando lembretes de lição.');
+    return false;
+  }
+  const agora = new Date();
+  const devidas = (dados.licoes || []).filter((l) => {
+    if (l.notificado) return false;
+    const quando = new Date(`${l.data}T${l.hora}:00-03:00`);
+    return quando <= agora;
+  });
+  if (devidas.length === 0) return false;
+  const subscriptionRaw = process.env.PUSH_SUBSCRIPTION_GUSTAVO;
+  const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
+  if (!subscriptionRaw || !vapidPrivateKey) {
+    console.log('Lembrete de lição devido, mas sem PUSH_SUBSCRIPTION_GUSTAVO ou VAPID_PRIVATE_KEY; pulando.');
+    return false;
+  }
+  let subscription;
+  try {
+    subscription = JSON.parse(subscriptionRaw);
+  } catch {
+    console.log('PUSH_SUBSCRIPTION_GUSTAVO inválido (não é JSON); pulando lembrete.');
+    return false;
+  }
+  let webpush;
+  try {
+    webpush = (await import('web-push')).default;
+  } catch {
+    console.log('Biblioteca web-push não instalada; pulando lembrete.');
+    return false;
+  }
+  try {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, vapidPrivateKey);
+  } catch (err) {
+    console.log('Chave VAPID inválida; pulando lembrete:', err.message);
+    return false;
+  }
+  let mudou = false;
+  for (const l of devidas) {
+    const payload = JSON.stringify({
+      title: `📚 Hora da lição: ${l.titulo}`,
+      body: `${l.materia || 'Lição'} — ${l.descricao ? l.descricao.slice(0, 100) : 'Abre a página para ver.'}`,
+      url: `${SITE_URL}licoes/`,
+      tag: `licao-${l.id}`,
+    });
+    try {
+      await webpush.sendNotification(subscription, payload, { TTL: 3600, urgency: 'high' });
+      console.log(`Lembrete de lição enviado: ${l.id} (${l.titulo})`);
+      l.notificado = true;
+      mudou = true;
+    } catch (err) {
+      console.log(`Falha ao enviar lembrete (${l.id}): ${(err.statusCode || '')} ${err.message}`.trim());
+    }
+  }
+  if (mudou) {
+    dados.atualizadoEm = agoraIso();
+    writeFileSync(LICOES_PATH, JSON.stringify(dados, null, 2) + '\n', 'utf8');
+  }
+  return mudou;
+}
+
 // Envia push quando um serviço muda de status. Só dispara em mudança
 // (atenção/fora do ar, ou volta ao normal), para não repetir a cada 15 min.
 // Precisa dos segredos VAPID_PRIVATE_KEY e PUSH_SUBSCRIPTION; sem eles,
@@ -212,6 +283,7 @@ async function main() {
     console.log('Nenhuma mudança de status; status.json mantido.');
   }
   await enviarPush(mudancas);
+  await verificarLicoes();
   for (const [id, r] of Object.entries(resultado)) {
     console.log(`- ${id}: ${r}`);
   }

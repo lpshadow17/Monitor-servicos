@@ -38,6 +38,12 @@ const FONTES = {
   citrix: 'https://status.cloud.com/api/incidents',
 };
 
+// Chave pública VAPID (pode ficar no código: é pública por definição).
+// A privada fica só no segredo VAPID_PRIVATE_KEY do repositório.
+const VAPID_PUBLIC_KEY = 'BC_d-VK7mHf_W4rOZffDWworVtVzanXEwVV2NPzNST45aiknkH072sxwZgpCqPWdulr0byUMJUh3f5VZ0fyImhI';
+const VAPID_SUBJECT = 'https://lpshadow17.github.io/Monitor-servicos/';
+const SITE_URL = 'https://lpshadow17.github.io/Monitor-servicos/';
+
 function agoraIso() {
   // ISO com offset -03:00 (America/Sao_Paulo).
   const d = new Date(Date.now() - 3 * 60 * 60 * 1000);
@@ -120,6 +126,60 @@ const VERIFICADORES = {
   citrix: verificarCitrix,
 };
 
+function rotulo(status) {
+  return status === 'green' ? 'Operacional' : status === 'yellow' ? 'Atenção' : 'Indisponível';
+}
+
+// Envia push quando um serviço muda de status. Só dispara em mudança
+// (atenção/fora do ar, ou volta ao normal), para não repetir a cada 15 min.
+// Precisa dos segredos VAPID_PRIVATE_KEY e PUSH_SUBSCRIPTION; sem eles,
+// apenas registra e segue (a atualização de status continua funcionando).
+async function enviarPush(mudancas) {
+  if (!mudancas || mudancas.length === 0) return;
+  const subscriptionRaw = process.env.PUSH_SUBSCRIPTION;
+  const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
+  if (!subscriptionRaw || !vapidPrivateKey) {
+    console.log('Push não configurado (falta PUSH_SUBSCRIPTION ou VAPID_PRIVATE_KEY); pulando.');
+    return;
+  }
+  let subscription;
+  try {
+    subscription = JSON.parse(subscriptionRaw);
+  } catch {
+    console.log('PUSH_SUBSCRIPTION inválido (não é JSON); pulando push.');
+    return;
+  }
+  let webpush;
+  try {
+    webpush = (await import('web-push')).default;
+  } catch {
+    console.log('Biblioteca web-push não instalada; pulando push.');
+    return;
+  }
+  try {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY, vapidPrivateKey);
+  } catch (err) {
+    console.log('Chave VAPID inválida; pulando push:', err.message);
+    return;
+  }
+  for (const m of mudancas) {
+    const piorou = m.de === 'green';
+    const titulo = piorou
+      ? (m.para === 'red' ? `🔴 ${m.nome} indisponível` : `🟡 ${m.nome} em atenção`)
+      : `✅ ${m.nome} voltou ao normal`;
+    const corpo = piorou
+      ? `${m.nome} mudou de ${rotulo(m.de)} para ${rotulo(m.para)}. Veja o NOC Mobile.`
+      : `${m.nome} voltou a operar normalmente.`;
+    const payload = JSON.stringify({ title: titulo, body: corpo, url: SITE_URL, tag: `noc-${m.id}` });
+    try {
+      await webpush.sendNotification(subscription, payload, { TTL: 3600, urgency: piorou ? 'high' : 'normal' });
+      console.log(`Push enviado: ${m.id} ${m.de} -> ${m.para}`);
+    } catch (err) {
+      console.log(`Falha ao enviar push (${m.id}): ${(err.statusCode || '')} ${err.message}`.trim());
+    }
+  }
+}
+
 async function main() {
   const atual = JSON.parse(readFileSync(STATUS_PATH, 'utf8'));
   const anterior = {};
@@ -140,6 +200,9 @@ async function main() {
   }
 
   const mudou = atual.services.some((s) => anterior[s.id] !== s.status);
+  const mudancas = atual.services
+    .filter((s) => anterior[s.id] !== undefined && anterior[s.id] !== s.status)
+    .map((s) => ({ id: s.id, nome: s.nome, de: anterior[s.id], para: s.status }));
   if (mudou) {
     atual.updatedAt = agoraIso();
     atual.checkedAt = agoraIso();
@@ -148,6 +211,7 @@ async function main() {
   } else {
     console.log('Nenhuma mudança de status; status.json mantido.');
   }
+  await enviarPush(mudancas);
   for (const [id, r] of Object.entries(resultado)) {
     console.log(`- ${id}: ${r}`);
   }

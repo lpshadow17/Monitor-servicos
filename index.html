@@ -227,6 +227,21 @@ body{
     </div>
 </div>
 
+<div class="card" id="cardPush">
+    <h3>🔔 Notificações push</h3>
+    <div id="pushStatus" style="font-size:13px; line-height:1.5; color:#94a3b8;">Verificando suporte a notificações…</div>
+    <div style="margin-top:12px;">
+        <button id="btnPush" style="background:#38bdf8; color:#0f172a; border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:bold;">Ativar notificações push</button>
+    </div>
+    <div id="pushInscricao" style="display:none; margin-top:12px;">
+        <div style="font-size:12px; color:#94a3b8; margin-bottom:6px;">Sua inscrição (copie e salve como segredo <b>PUSH_SUBSCRIPTION</b> no repositório):</div>
+        <textarea id="pushJson" readonly rows="4" style="width:100%; background:#0f172a; color:#cbd5e1; border:1px solid #334155; border-radius:8px; padding:8px; font-size:11px;"></textarea>
+        <div style="margin-top:8px;">
+            <button id="btnCopiarPush" style="background:#1e293b; color:white; border:1px solid #334155; border-radius:8px; padding:8px 14px; font-size:13px;">Copiar inscrição</button>
+        </div>
+    </div>
+</div>
+
 <div class="card">
     <h3>📢 Atividade recente</h3>
     <div class="feed" id="feed">
@@ -558,6 +573,109 @@ body{
 
     atualizar();
     setInterval(atualizar, 5 * 60 * 1000);
+})();
+</script>
+
+<script>
+// Push nativo: registra o service worker e gerencia a inscrição.
+// A chave pública VAPID identifica o remetente; a privada fica só no
+// segredo VAPID_PRIVATE_KEY do repositório, nunca nesta página.
+(function () {
+    'use strict';
+
+    var VAPID_PUBLIC_KEY = 'BC_d-VK7mHf_W4rOZffDWworVtVzanXEwVV2NPzNST45aiknkH072sxwZgpCqPWdulr0byUMJUh3f5VZ0fyImhI';
+
+    var statusEl = document.getElementById('pushStatus');
+    var btn = document.getElementById('btnPush');
+    var inscricaoEl = document.getElementById('pushInscricao');
+    var jsonEl = document.getElementById('pushJson');
+    var btnCopiar = document.getElementById('btnCopiarPush');
+
+    function setStatus(texto) {
+        if (statusEl) statusEl.textContent = texto;
+    }
+
+    function urlBase64ParaUint8Array(base64) {
+        var padding = '='.repeat((4 - base64.length % 4) % 4);
+        var base64Ok = (base64 + padding).replace(/\-/g, '+').replace(/_/g, '/');
+        var raw = window.atob(base64Ok);
+        var out = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+        return out;
+    }
+
+    function mostrarInscricao(sub) {
+        if (!sub) { inscricaoEl.style.display = 'none'; return; }
+        jsonEl.value = JSON.stringify(sub);
+        inscricaoEl.style.display = 'block';
+    }
+
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        setStatus('Este navegador não suporta notificações push.');
+        if (btn) btn.style.display = 'none';
+        return;
+    }
+
+    if (Notification.permission === 'denied') {
+        setStatus('As notificações estão bloqueadas para esta página. Libere nas configurações do navegador e recarregue.');
+        if (btn) btn.style.display = 'none';
+    }
+
+    navigator.serviceWorker.register('./sw.js').then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) {
+            if (sub) {
+                setStatus('Notificações ativadas neste aparelho. Você vai receber um push quando um serviço ficar em atenção ou fora do ar (e quando voltar ao normal).');
+                if (btn) btn.style.display = 'none';
+                mostrarInscricao(sub);
+            } else if (Notification.permission !== 'denied') {
+                setStatus('Toque no botão abaixo para ativar. O navegador vai pedir permissão para enviar notificações.');
+            }
+        });
+    }).catch(function () {
+        setStatus('Não foi possível registrar o serviço de notificações. Recarregue a página e tente de novo.');
+    });
+
+    if (btn) {
+        btn.addEventListener('click', function () {
+            btn.disabled = true;
+            btn.textContent = 'Ativando…';
+            Notification.requestPermission().then(function (permissao) {
+                if (permissao !== 'granted') {
+                    setStatus('Permissão negada. Para ativar depois, libere as notificações nas configurações do navegador.');
+                    btn.disabled = false;
+                    btn.textContent = 'Ativar notificações push';
+                    return null;
+                }
+                return navigator.serviceWorker.ready.then(function (reg) {
+                    return reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ParaUint8Array(VAPID_PUBLIC_KEY)
+                    });
+                });
+            }).then(function (sub) {
+                if (!sub) return;
+                setStatus('Notificações ativadas neste aparelho. Copie a inscrição abaixo e salve como segredo PUSH_SUBSCRIPTION no repositório para começar a receber os avisos.');
+                btn.style.display = 'none';
+                mostrarInscricao(sub);
+            }).catch(function () {
+                setStatus('Não foi possível ativar. Verifique a permissão de notificações e tente de novo.');
+                btn.disabled = false;
+                btn.textContent = 'Ativar notificações push';
+            });
+        });
+    }
+
+    if (btnCopiar) {
+        btnCopiar.addEventListener('click', function () {
+            var texto = jsonEl.value;
+            function ok() { btnCopiar.textContent = 'Copiado!'; setTimeout(function () { btnCopiar.textContent = 'Copiar inscrição'; }, 2000); }
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(texto).then(ok, function () { jsonEl.select(); });
+            } else {
+                jsonEl.select();
+            }
+        });
+    }
 })();
 </script>
 

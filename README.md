@@ -44,6 +44,31 @@ Detalhes das regras de status (o que conta como verde/amarelo/vermelho)
 estão comentadas no `scripts/update-status.mjs` e no `<script>` do
 `index.html`.
 
+## Notificações push
+
+Quando um serviço muda para atenção ou indisponível (ou volta ao normal),
+a rotina do GitHub Actions envia um push para o celular. Só dispara em
+mudança, para não repetir a cada 15 minutos.
+
+Como funciona:
+
+1. A página registra o service worker (`sw.js`) e pede permissão para
+   notificações. A chave pública VAPID está no `index.html` e no
+   `scripts/update-status.mjs`.
+2. Ao ativar, a página mostra a inscrição do aparelho. Ela precisa ser
+   salva como segredo `PUSH_SUBSCRIPTION` no repositório (Settings →
+   Secrets and variables → Actions → New repository secret).
+3. A chave privada VAPID fica no segredo `VAPID_PRIVATE_KEY` (mesmo
+   lugar). Sem esses dois segredos, a rotina atualiza o status
+   normalmente, mas não envia push.
+4. O workflow (`.github/workflows/update-status.yml`) instala a
+   biblioteca `web-push` e passa os segredos para o
+   `scripts/update-status.mjs`, que envia o push quando há mudança.
+
+Se a inscrição expirar (por exemplo, ao limpar os dados do navegador),
+basta ativar as notificações de novo na página e atualizar o segredo
+`PUSH_SUBSCRIPTION` com a nova inscrição.
+
 ## Como publicar (GitHub Pages)
 
 1. No repositório, vá em **Settings → Pages**.

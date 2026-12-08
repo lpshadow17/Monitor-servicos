@@ -25,6 +25,7 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
 .licao .quando .atrasada-txt { color:#f87171; font-weight:bold; }
 .licao button.feito { margin-top:10px; background:#1e293b; color:white; border:1px solid #334155; border-radius:8px; padding:8px 14px; font-size:13px; }
 .licao.concluida button.feito { border-color:#4ade80; color:#4ade80; }
+.licao a.avisar { display:inline-block; margin-top:10px; margin-left:8px; background:#1e293b; color:#4ade80; border:1px solid #4ade80; border-radius:8px; padding:8px 14px; font-size:13px; text-decoration:none; }
 .barra { height:8px; background:#0f172a; border-radius:4px; overflow:hidden; margin-top:10px; }
 .barra > div { height:100%; background:#4ade80; width:0%; }
 .vazio { text-align:center; color:#94a3b8; font-size:14px; padding:24px 0; line-height:1.6; }
@@ -135,6 +136,7 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
                         + (atrasada ? ' • <span class="atrasada-txt">Atrasada</span>' : '')
                         + (feita ? ' • ✅ Concluída' : '') + '</div>'
                         + '<button class="feito" data-id="' + escapar(l.id) + '">' + (feita ? '↩️ Desfazer' : '✅ Marcar como concluída') + '</button>'
+                        + (feita ? ' <a class="avisar" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=' + encodeURIComponent('Lição feita ✅ — ' + (l.materia || 'Lição') + ': ' + l.titulo + ' (' + formatarData(l.data) + ' ' + l.hora + ')') + '">📱 Avisar o pai que fiz</a>' : '')
                         + '</div>';
                 });
             });

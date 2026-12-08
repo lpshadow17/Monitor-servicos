@@ -3,6 +3,8 @@ name: Atualizar status dos serviços
 # A cada 15 minutos (e com disparo manual) consulta as fontes oficiais de
 # status e reescreve status.json quando algum status muda. O site é
 # estático (GitHub Pages) e lê o status.json a cada 5 minutos no navegador.
+# Quando um serviço muda para atenção/indisponível (ou volta ao normal),
+# envia um push para a inscrição salva no segredo PUSH_SUBSCRIPTION.
 on:
   schedule:
     - cron: '*/15 * * * *'
@@ -19,8 +21,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+      - name: Instalar dependência de push
+        run: npm install web-push --no-save --no-package-lock
       - name: Atualizar status.json
         run: node scripts/update-status.mjs
+        env:
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTION: ${{ secrets.PUSH_SUBSCRIPTION }}
       - name: Commit se houver mudança
         run: |
           git config user.name "github-actions[bot]"

@@ -341,18 +341,31 @@ body{
                 var el = item.querySelector(tag);
                 return el ? el.textContent : '';
             };
-            var maisRecente = items[0];
-            var desc = texto(maisRecente, 'description');
-            // O feed da AWS lista atualizações de eventos; sem linguagem de
-            // resolução na atualização mais recente, o evento segue aberto.
-            var resolvido = /resolv|operating normally/i.test(desc);
-            var status = resolvido ? 'green' : 'yellow';
+            // O feed da AWS mantém no topo atualizações antigas de um
+            // incidente regional de longa duração (Oriente Médio,
+            // mar–set/2026) que nunca recebeu linguagem de resolução.
+            // Sem filtro de recência, a AWS ficaria amarela para sempre.
+            // Só conta como atenção um item dos últimos 7 dias sem
+            // linguagem de resolução.
+            var seteDiasAtras = Date.now() - 7 * 24 * 60 * 60 * 1000;
+            var recentes = items.filter(function (item) {
+                var data = Date.parse(texto(item, 'pubDate'));
+                return !isNaN(data) && data >= seteDiasAtras;
+            });
+            var status = 'green';
+            if (recentes.length > 0) {
+                var desc = texto(recentes[0], 'description');
+                var resolvido = /resolv|operating normally/i.test(desc);
+                status = resolvido ? 'green' : 'yellow';
+            }
             items.slice(0, 3).forEach(function (item) {
+                var dataItem = Date.parse(texto(item, 'pubDate'));
                 eventos.push({
                     quando: texto(item, 'pubDate'),
                     servico: 'AWS',
                     texto: texto(item, 'title'),
-                    warn: !/resolv|operating normally/i.test(texto(item, 'description'))
+                    warn: !isNaN(dataItem) && dataItem >= seteDiasAtras &&
+                        !/resolv|operating normally/i.test(texto(item, 'description'))
                 });
             });
             return status;

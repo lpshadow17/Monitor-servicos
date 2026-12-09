@@ -172,7 +172,10 @@ async function verificarLicoes() {
   }
   let webpush;
   try {
-    webpush = (await import('web-push')).default;
+    // web-push 3.x expõe as funções em .default; a 4.x é ESM puro e só
+    // tem exports nomeados. Aceita os dois formatos.
+    const mod = await import('web-push');
+    webpush = mod.default ?? mod;
   } catch {
     console.log('Biblioteca web-push não instalada; pulando lembrete.');
     return false;
@@ -226,7 +229,10 @@ async function enviarPush(mudancas) {
   }
   let webpush;
   try {
-    webpush = (await import('web-push')).default;
+    // web-push 3.x expõe as funções em .default; a 4.x é ESM puro e só
+    // tem exports nomeados. Aceita os dois formatos.
+    const mod = await import('web-push');
+    webpush = mod.default ?? mod;
   } catch {
     console.log('Biblioteca web-push não instalada; pulando push.');
     return;

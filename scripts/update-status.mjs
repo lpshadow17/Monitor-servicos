@@ -41,7 +41,7 @@ const FONTES = {
 
 // Chave pública VAPID (pode ficar no código: é pública por definição).
 // A privada fica só no segredo VAPID_PRIVATE_KEY do repositório.
-const VAPID_PUBLIC_KEY = 'BC_d-VK7mHf_W4rOZffDWworVtVzanXEwVV2NPzNST45aiknkH072sxwZgpCqPWdulr0byUMJUh3f5VZ0fyImhI';
+const VAPID_PUBLIC_KEY = 'BG4j3AjPfuzot_wbhKm26186bqdIvFoq14qy4WpTVAUlttq6GTFL5hmJwau_ppu2txF8L0RVsZYCRWJnST7MlXc';
 const VAPID_SUBJECT = 'https://lpshadow17.github.io/Monitor-servicos/';
 const SITE_URL = 'https://lpshadow17.github.io/Monitor-servicos/';
 

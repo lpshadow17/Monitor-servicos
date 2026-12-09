@@ -131,11 +131,14 @@ function rotulo(status) {
   return status === 'green' ? 'Operacional' : status === 'yellow' ? 'Atenção' : 'Indisponível';
 }
 
-// Verifica lições com horário de aviso chegado e ainda não notificadas;
-// envia um push para a inscrição do Gustavo e marca como notificada, para
-// não repetir. A rotina roda a cada 15 min, então o aviso chega com até
-// 15 min de atraso em relação ao horário da lição. Precisa do segredo
-// PUSH_SUBSCRIPTION_GUSTAVO; sem ele, apenas registra e segue.
+// Verifica lições com horário de aviso chegado e ainda não concluídas e
+// envia um push para a inscrição do Gustavo. A rotina roda a cada 15 min,
+// então o aviso REPETE a cada 15 min até a lição ser concluída ou até o
+// horário de corte (repetirAte, padrão 20:00 do dia da entrega). A
+// conclusão é o campo concluida no licoes.json: o botão "Fiz" do push só
+// marca no celular do Gustavo — o servidor só fica sabendo quando o Fabio
+// avisa (ou o Gustavo avisa o pai no WhatsApp) e o campo é atualizado.
+// Sem PUSH_SUBSCRIPTION_GUSTAVO, apenas registra e segue.
 async function verificarLicoes() {
   let dados;
   try {
@@ -145,10 +148,13 @@ async function verificarLicoes() {
     return false;
   }
   const agora = new Date();
+  const hojeSP = new Date(agora.getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
   const devidas = (dados.licoes || []).filter((l) => {
-    if (l.notificado) return false;
-    const quando = new Date(`${l.data}T${l.hora}:00-03:00`);
-    return quando <= agora;
+    if (l.concluida) return false;
+    if (l.data !== hojeSP) return false;
+    const inicio = new Date(`${l.data}T${l.hora}:00-03:00`);
+    const fim = new Date(`${l.data}T${l.repetirAte || '20:00'}:00-03:00`);
+    return inicio <= agora && agora < fim;
   });
   if (devidas.length === 0) return false;
   const subscriptionRaw = process.env.PUSH_SUBSCRIPTION_GUSTAVO;
@@ -177,28 +183,26 @@ async function verificarLicoes() {
     console.log('Chave VAPID inválida; pulando lembrete:', err.message);
     return false;
   }
-  let mudou = false;
   for (const l of devidas) {
     const payload = JSON.stringify({
       title: `📚 Hora da lição: ${l.titulo}`,
-      body: `${l.materia || 'Lição'} — ${l.descricao ? l.descricao.slice(0, 100) : 'Abre a página para ver.'}`,
+      body: `${l.materia || 'Lição'} — ${l.descricao ? l.descricao.slice(0, 100) : 'Abre a página para ver.'} Toque em "Fiz" se já fez.`,
       url: `${SITE_URL}licoes/`,
       tag: `licao-${l.id}`,
+      licaoId: l.id,
+      actions: [
+        { action: 'fez', title: '✅ Fiz' },
+        { action: 'depois', title: '⏰ Ainda não' },
+      ],
     });
     try {
       await webpush.sendNotification(subscription, payload, { TTL: 3600, urgency: 'high' });
       console.log(`Lembrete de lição enviado: ${l.id} (${l.titulo})`);
-      l.notificado = true;
-      mudou = true;
     } catch (err) {
       console.log(`Falha ao enviar lembrete (${l.id}): ${(err.statusCode || '')} ${err.message}`.trim());
     }
   }
-  if (mudou) {
-    dados.atualizadoEm = agoraIso();
-    writeFileSync(LICOES_PATH, JSON.stringify(dados, null, 2) + '\n', 'utf8');
-  }
-  return mudou;
+  return true;
 }
 
 // Envia push quando um serviço muda de status. Só dispara em mudança

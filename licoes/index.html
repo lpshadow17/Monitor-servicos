@@ -166,6 +166,18 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
             });
     }
 
+    // Vindo do botão "Fiz" da notificação: marca a lição como feita.
+    try {
+        var params = new URLSearchParams(window.location.search);
+        var feitaId = params.get('feita');
+        if (feitaId) {
+            var mapaFeitas = lerFeitas();
+            mapaFeitas[feitaId] = true;
+            salvarFeitas(mapaFeitas);
+            window.history.replaceState(null, '', window.location.pathname);
+        }
+    } catch (e) { /* sem armazenamento */ }
+
     atualizar();
     setInterval(atualizar, 5 * 60 * 1000);
 })();

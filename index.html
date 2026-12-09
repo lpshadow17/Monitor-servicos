@@ -606,6 +606,14 @@ body{
         return out;
     }
 
+    // A inscrição é amarrada à chave pública VAPID. Se a chave mudar, a
+    // inscrição antiga deixa de receber os avisos (o servidor rejeita
+    // com 403) e precisa ser refeita. Guardamos a chave usada para
+    // detectar isso.
+    var CHAVE_ARMAZENADA = 'vapidKeyUsada';
+    function chaveSalva() { try { return window.localStorage.getItem(CHAVE_ARMAZENADA); } catch (e) { return null; } }
+    function salvarChave() { try { window.localStorage.setItem(CHAVE_ARMAZENADA, VAPID_PUBLIC_KEY); } catch (e) { /* sem armazenamento */ } }
+
     // Guarda a inscrição e mostra o botão para revelá-la, mas não deixa
     // o texto visível na tela por padrão: só quem abre a página neste
     // aparelho vê a inscrição, e mesmo assim só ao tocar no botão.
@@ -638,9 +646,13 @@ body{
 
     navigator.serviceWorker.register('./sw.js').then(function (reg) {
         return reg.pushManager.getSubscription().then(function (sub) {
-            if (sub) {
+            if (sub && chaveSalva() === VAPID_PUBLIC_KEY) {
                 setStatus('Notificações ativadas neste aparelho. Você vai receber um push quando um serviço ficar em atenção ou fora do ar (e quando voltar ao normal).');
                 if (btn) btn.style.display = 'none';
+                mostrarInscricao(sub);
+            } else if (sub) {
+                setStatus('A inscrição deste aparelho foi feita com uma chave antiga e não recebe mais os avisos. Toque no botão abaixo para atualizar.');
+                if (btn) { btn.style.display = 'inline-block'; btn.textContent = 'Atualizar inscrição'; }
                 mostrarInscricao(sub);
             } else if (Notification.permission !== 'denied') {
                 setStatus('Toque no botão abaixo para ativar. O navegador vai pedir permissão para enviar notificações.');
@@ -662,15 +674,21 @@ body{
                     return null;
                 }
                 return navigator.serviceWorker.ready.then(function (reg) {
-                    return reg.pushManager.subscribe({
-                        userVisibleOnly: true,
-                        applicationServerKey: urlBase64ParaUint8Array(VAPID_PUBLIC_KEY)
+                    return reg.pushManager.getSubscription().then(function (atual) {
+                        if (atual) return atual.unsubscribe().then(function () { return reg; });
+                        return reg;
+                    }).then(function (reg2) {
+                        return reg2.pushManager.subscribe({
+                            userVisibleOnly: true,
+                            applicationServerKey: urlBase64ParaUint8Array(VAPID_PUBLIC_KEY)
+                        });
                     });
                 });
             }).then(function (sub) {
                 if (!sub) return;
                 setStatus('Notificações ativadas neste aparelho. Copie a inscrição abaixo e salve como segredo PUSH_SUBSCRIPTION no repositório para começar a receber os avisos.');
                 btn.style.display = 'none';
+                salvarChave();
                 mostrarInscricao(sub);
                 // Na primeira ativação mostra a inscrição uma vez, para copiar.
                 inscricaoEl.style.display = 'block';

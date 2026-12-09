@@ -148,7 +148,14 @@ async function verificarLicoes() {
     return false;
   }
   const agora = new Date();
-  const hojeSP = new Date(agora.getTime() - 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const hojeSP = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(agora);
+  console.log(`Horário atual da execução: ${agora.toISOString()}`);
+  console.log(`Data em São Paulo: ${hojeSP}`);
   const devidas = (dados.licoes || []).filter((l) => {
     if (l.concluida) return false;
     if (l.data !== hojeSP) return false;
@@ -156,7 +163,11 @@ async function verificarLicoes() {
     const fim = new Date(`${l.data}T${l.repetirAte || '20:00'}:00-03:00`);
     return inicio <= agora && agora < fim;
   });
-  if (devidas.length === 0) return false;
+  if (devidas.length === 0) {
+    console.log('Nenhuma lição elegível para push nesta execução.');
+    return false;
+  }
+  console.log(`Lições elegíveis: ${devidas.map((l) => l.id).join(', ')}`);
   const subscriptionRaw = process.env.PUSH_SUBSCRIPTION_GUSTAVO;
   const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
   if (!subscriptionRaw || !vapidPrivateKey) {
@@ -300,6 +311,6 @@ async function main() {
 }
 
 main().catch((err) => {
-  console.error('Falha geral do atualizador (status.json mantido):', err.message);
-  process.exit(0);
+  console.error('Falha geral do atualizador:', err);
+  process.exitCode = 1;
 });

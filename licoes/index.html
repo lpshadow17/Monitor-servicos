@@ -26,6 +26,8 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
 .licao button.feito { margin-top:10px; background:#1e293b; color:white; border:1px solid #334155; border-radius:8px; padding:8px 14px; font-size:13px; }
 .licao.concluida button.feito { border-color:#4ade80; color:#4ade80; }
 .licao a.avisar { display:inline-block; margin-top:10px; margin-left:8px; background:#1e293b; color:#4ade80; border:1px solid #4ade80; border-radius:8px; padding:8px 14px; font-size:13px; text-decoration:none; }
+.licao a.foto { display:inline-block; margin-top:10px; background:#38bdf8; color:#0f172a; border:1px solid #38bdf8; border-radius:8px; padding:9px 14px; font-size:13px; font-weight:bold; text-decoration:none; }
+.licao .aviso-foto { font-size:12px; color:#fbbf24; line-height:1.5; margin-top:8px; }
 .barra { height:8px; background:#0f172a; border-radius:4px; overflow:hidden; margin-top:10px; }
 .barra > div { height:100%; background:#4ade80; width:0%; }
 .vazio { text-align:center; color:#94a3b8; font-size:14px; padding:24px 0; line-height:1.6; }
@@ -44,6 +46,11 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
         <h3>📌 Hoje</h3>
         <div id="resumoHoje" style="font-size:13px; line-height:1.5; color:#cbd5e1;">Carregando…</div>
         <div class="barra"><div id="barraProgresso"></div></div>
+    </div>
+
+    <div class="card">
+        <h3>📸 Comprovação com foto</h3>
+        <div style="font-size:13px; line-height:1.6; color:#cbd5e1;">Para valer como feita, o Gustavo precisa enviar a foto da lição feita pelo formulário. Marcar como concluída aqui só registra neste celular — só conta depois que o Fabio ver a foto e confirmar.</div>
     </div>
 
     <div id="lista"></div>
@@ -72,6 +79,7 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
     'use strict';
 
     var URL_JSON = '../licoes.json';
+    var URL_FORM_COMPROVANTE = 'https://docs.google.com/forms/d/e/1FAIpQLSc_scPvOK9FKYrbzlg0Gf9DMqOVxBHKC7c8LxjtYkehxw4OBw/viewform';
     var CHAVE_FEITAS = 'licoesGustavoConcluidas';
 
     function lerFeitas() {
@@ -137,6 +145,8 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
                         + (atrasada ? ' • <span class="atrasada-txt">Atrasada</span>' : '')
                         + (feita ? ' • ✅ Concluída' : '') + '</div>'
                         + '<button class="feito" data-id="' + escapar(l.id) + '">' + (feita ? '↩️ Desfazer' : '✅ Marcar como concluída') + '</button>'
+                        + (!feita ? ' <a class="foto" target="_blank" rel="noopener" href="' + URL_FORM_COMPROVANTE + '">📸 Enviar foto da lição feita</a>' : '')
+                        + (!feita ? '<div class="aviso-foto">📸 A foto é obrigatória para valer como feita — só conta depois que o Fabio confirmar.</div>' : '')
                         + (feita ? ' <a class="avisar" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=' + encodeURIComponent('Lição feita ✅ — ' + (l.materia || 'Lição') + ': ' + l.titulo + ' (' + formatarData(l.data) + ' ' + l.hora + ')') + '">📱 Avisar o pai que fiz</a>' : '')
                         + '</div>';
                 });

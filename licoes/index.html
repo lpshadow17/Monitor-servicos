@@ -50,7 +50,7 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
 
     <div class="card">
         <h3>📸 Comprovação com foto</h3>
-        <div style="font-size:13px; line-height:1.6; color:#cbd5e1;">Para valer como feita, o Gustavo precisa enviar a foto da lição feita pelo formulário. Marcar como concluída aqui só registra neste celular — só conta depois que o Fabio ver a foto e confirmar.</div>
+        <div style="font-size:13px; line-height:1.6; color:#cbd5e1;">Para valer como feita, o Gustavo precisa enviar a foto da lição feita pelo formulário. Não basta tocar em "Fiz" — a foto é obrigatória e só conta depois que o Fabio ver a foto e confirmar.</div>
     </div>
 
     <div id="lista"></div>
@@ -104,6 +104,10 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
 
     function renderizar(dados) {
         var feitas = lerFeitas();
+        // Concluída de verdade = confirmada pelo Fabio no licoes.json
+        // (concluida=true) ou marcada neste celular. Marcar aqui não
+        // vale sozinho: a foto é obrigatória e o Fabio confirma depois.
+        function foiFeita(l) { return !!(feitas[l.id] || l.concluida); }
         var licoes = (dados.licoes || []).slice().sort(function (a, b) {
             return (a.data + a.hora).localeCompare(b.data + b.hora);
         });
@@ -112,18 +116,18 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
         var agora = new Date();
 
         var deHoje = licoes.filter(function (l) { return l.data === hoje; });
-        var feitasHoje = deHoje.filter(function (l) { return feitas[l.id]; }).length;
+        var feitasHoje = deHoje.filter(function (l) { return foiFeita(l); }).length;
         document.getElementById('resumoHoje').textContent = deHoje.length === 0
             ? 'Nenhuma lição para hoje. Aproveita o dia!'
             : deHoje.length + (deHoje.length === 1 ? ' lição hoje' : ' lições hoje') + ' • ' + feitasHoje + ' concluída' + (feitasHoje === 1 ? '' : 's');
         document.getElementById('barraProgresso').style.width = deHoje.length === 0 ? '0%' : Math.round(feitasHoje / deHoje.length * 100) + '%';
 
         var grupos = [
-            { titulo: '⚠️ Atrasadas', itens: licoes.filter(function (l) { return !feitas[l.id] && quandoLicao(l) < agora; }) },
-            { titulo: '📌 Hoje', itens: licoes.filter(function (l) { return l.data === hoje && !feitas[l.id] && quandoLicao(l) >= agora; }) },
-            { titulo: '📅 Amanhã', itens: licoes.filter(function (l) { return l.data === amanha && !feitas[l.id]; }) },
-            { titulo: '🗓️ Próximas', itens: licoes.filter(function (l) { return l.data > amanha && !feitas[l.id]; }) },
-            { titulo: '✅ Concluídas', itens: licoes.filter(function (l) { return feitas[l.id]; }) }
+            { titulo: '⚠️ Atrasadas', itens: licoes.filter(function (l) { return !foiFeita(l) && quandoLicao(l) < agora; }) },
+            { titulo: '📌 Hoje', itens: licoes.filter(function (l) { return l.data === hoje && !foiFeita(l) && quandoLicao(l) >= agora; }) },
+            { titulo: '📅 Amanhã', itens: licoes.filter(function (l) { return l.data === amanha && !foiFeita(l); }) },
+            { titulo: '🗓️ Próximas', itens: licoes.filter(function (l) { return l.data > amanha && !foiFeita(l); }) },
+            { titulo: '✅ Concluídas', itens: licoes.filter(function (l) { return foiFeita(l); }) }
         ];
 
         var html = '';
@@ -134,7 +138,8 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
                 if (g.itens.length === 0) return;
                 html += '<div class="grupo">' + g.titulo + '</div>';
                 g.itens.forEach(function (l) {
-                    var feita = !!feitas[l.id];
+                    var feita = foiFeita(l);
+                    var confirmada = !!l.concluida;
                     var atrasada = !feita && quandoLicao(l) < agora;
                     var classe = 'licao' + (feita ? ' concluida' : '') + (atrasada ? ' atrasada' : '');
                     html += '<div class="' + classe + '">'
@@ -143,10 +148,10 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
                         + (l.descricao ? '<p>' + escapar(l.descricao) + '</p>' : '')
                         + '<div class="quando">📅 ' + formatarData(l.data) + ' • 🕐 ' + escapar(l.hora)
                         + (atrasada ? ' • <span class="atrasada-txt">Atrasada</span>' : '')
-                        + (feita ? ' • ✅ Concluída' : '') + '</div>'
-                        + '<button class="feito" data-id="' + escapar(l.id) + '">' + (feita ? '↩️ Desfazer' : '✅ Marcar como concluída') + '</button>'
-                        + (!feita ? ' <a class="foto" target="_blank" rel="noopener" href="' + URL_FORM_COMPROVANTE + '">📸 Enviar foto da lição feita</a>' : '')
-                        + (!feita ? '<div class="aviso-foto">📸 A foto é obrigatória para valer como feita — só conta depois que o Fabio confirmar.</div>' : '')
+                        + (confirmada ? ' • ✅ Concluída — confirmada pelo Fabio' : (feita ? ' • ✅ Marcada aqui — falta a foto' : '')) + '</div>'
+                        + (feita && !confirmada ? '<button class="feito" data-id="' + escapar(l.id) + '">↩️ Desfazer</button>' : '')
+                        + (!confirmada ? ' <a class="foto" target="_blank" rel="noopener" href="' + URL_FORM_COMPROVANTE + '">📸 Enviar foto da lição feita</a>' : '')
+                        + (!confirmada ? '<div class="aviso-foto">📸 A foto é obrigatória para valer como feita — só conta depois que o Fabio confirmar.</div>' : '')
                         + (feita ? ' <a class="avisar" target="_blank" rel="noopener" href="https://api.whatsapp.com/send?text=' + encodeURIComponent('Lição feita ✅ — ' + (l.materia || 'Lição') + ': ' + l.titulo + ' (' + formatarData(l.data) + ' ' + l.hora + ')') + '">📱 Avisar o pai que fiz</a>' : '')
                         + '</div>';
                 });
@@ -156,10 +161,13 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
 
         var botoes = document.querySelectorAll('#lista button.feito');
         botoes.forEach(function (b) {
+            // O botão "feito" agora só aparece como "Desfazer" de uma
+            // marcação local antiga. Não há mais como marcar como feita
+            // só com um toque: a comprovação é a foto no formulário.
             b.addEventListener('click', function () {
                 var mapa = lerFeitas();
                 var id = b.getAttribute('data-id');
-                if (mapa[id]) { delete mapa[id]; } else { mapa[id] = true; }
+                delete mapa[id];
                 salvarFeitas(mapa);
                 renderizar(dados);
             });
@@ -177,14 +185,12 @@ body { background:#0f172a; color:white; font-family:system-ui, sans-serif; margi
             });
     }
 
-    // Vindo do botão "Fiz" da notificação: marca a lição como feita.
+    // O botão "Fiz" da notificação agora abre o formulário de foto
+    // direto, não a página. Um ?feita= de notificação antiga não marca
+    // mais nada — só limpa a URL.
     try {
         var params = new URLSearchParams(window.location.search);
-        var feitaId = params.get('feita');
-        if (feitaId) {
-            var mapaFeitas = lerFeitas();
-            mapaFeitas[feitaId] = true;
-            salvarFeitas(mapaFeitas);
+        if (params.get('feita')) {
             window.history.replaceState(null, '', window.location.pathname);
         }
     } catch (e) { /* sem armazenamento */ }

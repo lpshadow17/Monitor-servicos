@@ -135,9 +135,10 @@ function rotulo(status) {
 // envia um push para a inscrição do Gustavo. A rotina roda a cada 15 min,
 // então o aviso REPETE a cada 15 min até a lição ser concluída ou até o
 // horário de corte (repetirAte, padrão 20:00 do dia da entrega). A
-// conclusão é o campo concluida no licoes.json: o botão "Fiz" do push só
-// marca no celular do Gustavo — o servidor só fica sabendo quando o Fabio
-// avisa (ou o Gustavo avisa o pai no WhatsApp) e o campo é atualizado.
+// conclusão é o campo concluida no licoes.json: o botão "Fiz" do push
+// abre o formulário do Google para enviar a foto da lição feita — não
+// marca nada sozinho. O servidor só fica sabendo quando o Fabio vê a
+// foto, confirma, e o campo é atualizado.
 // Sem PUSH_SUBSCRIPTION_GUSTAVO, apenas registra e segue.
 async function verificarLicoes() {
   let dados;
@@ -200,7 +201,7 @@ async function verificarLicoes() {
   for (const l of devidas) {
     const payload = JSON.stringify({
       title: `📚 Hora da lição: ${l.titulo}`,
-      body: `${l.materia || 'Lição'} — ${l.descricao ? l.descricao.slice(0, 100) : 'Abre a página para ver.'} Toque em "Fiz" se já fez.`,
+      body: `${l.materia || 'Lição'} — ${l.descricao ? l.descricao.slice(0, 100) : 'Abre a página para ver.'} Toque em "Fiz" e envie a foto da lição feita.`,
       url: `${SITE_URL}licoes/`,
       tag: `licao-${l.id}`,
       licaoId: l.id,

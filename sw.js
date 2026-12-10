@@ -2,7 +2,10 @@
 // (quando um serviço muda de status, ou na hora de uma lição do Gustavo)
 // e mostra a notificação no celular. Sem ele, o navegador não tem como
 // exibir o push. Não faz mais nada: não lê status, não envia dados, só
-// mostra a notificação e abre a página.
+// mostra a notificação e abre a página ou o formulário de comprovação.
+// "Fiz" na notificação da lição abre o formulário do Google para enviar
+// a foto da lição feita — não marca a lição como feita.
+var URL_FORM_COMPROVANTE = 'https://docs.google.com/forms/d/e/1FAIpQLSc_scPvOK9FKYrbzlg0Gf9DMqOVxBHKC7c8LxjtYkehxw4OBw/viewform';
 self.addEventListener('push', function (event) {
     var data = {};
     try { data = event.data ? event.data.json() : {}; } catch (e) { /* mantém o padrão */ }
@@ -23,12 +26,12 @@ self.addEventListener('notificationclick', function (event) {
     event.notification.close();
     var data = event.notification.data || {};
     var url = data.url || './';
-    // "Fiz" na notificação da lição: abre a página marcando a lição como
-    // feita (a página lê ?feita= e grava no celular). "Ainda não" ou o
-    // toque no corpo só abre a página.
-    if (event.action === 'fez' && data.licaoId) {
-        url += (url.indexOf('?') === -1 ? '?' : '&') + 'feita=' + encodeURIComponent(data.licaoId);
-        event.waitUntil(clients.openWindow(url));
+    // "Fiz" na notificação da lição: abre DIRETO o formulário de
+    // comprovação com foto — não marca a lição como feita. A foto é
+    // obrigatória e só vale depois que o Fabio confirmar. "Ainda não"
+    // ou o toque no corpo só abre a página de lições.
+    if (event.action === 'fez') {
+        event.waitUntil(clients.openWindow(URL_FORM_COMPROVANTE));
         return;
     }
     event.waitUntil(
